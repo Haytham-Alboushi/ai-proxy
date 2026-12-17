@@ -50,7 +50,7 @@ export default async function handler(request) {
         GROQ_KEY ? fetch(groqUrl, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: testMsg, max_tokens: 5 }),
+          body: JSON.stringify({ model: 'llama-3.1-8b-instant', messages: testMsg, max_tokens: 5 }),
           signal: AbortSignal.timeout(3500)
         }).then(r => `1. Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. Groq: انتهت المهلة ⏱️') : Promise.resolve('1. Groq: غير مضاف ⚪'),
 
