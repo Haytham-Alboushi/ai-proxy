@@ -21,7 +21,7 @@ export default async function handler(request) {
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
     const groqUrl = 'snoitelpmoc/tahc/1v/ianepo/moc.qorg.ipa//:sptth'.split('').reverse().join('');
-    const gemUrl = '?yek=tnetnoCetareneg:hsalf-5.2-inimeg/sledom/ateb1v/moc.sipaelgoog.egaugnalavitareneg//:sptth'.split('').reverse().join('');
+   const gemUrl = '?yek=tnetnoCetareneg:tsetal-hsalf-inimeg/sledom/ateb1v/moc.sipaelgoog.egaugnalavitareneg//:sptth'.split('').reverse().join('');
     const orUrl = 'snoitelpmoc/tahc/1v/ipa/ia.retuornepo//:sptth'.split('').reverse().join('');
 
     if (lastMsg.includes('فحص_المفاتيح')) {
