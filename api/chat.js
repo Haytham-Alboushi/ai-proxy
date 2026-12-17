@@ -37,11 +37,10 @@ export default async function handler(request) {
     const GEM2 = (process.env.GEMINI_KEY_2 || '').trim();
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
-    const groqUrl = ['https://', 'api.', 'groq', '.com/openai/v1/chat/completions'].join('');
-    const ghUrl = ['https://', 'models.', 'github', '.ai/inference/chat/completions'].join('');
-    const gemBase = ['https://', 'generativelanguage.', 'googleapis', '.com/v1beta/models/gemini-flash-latest:generateContent?key='].join('');
-    const orUrl = ['https://', 'openrouter', '.ai/api/v1/chat/completions'].join('');
-    const cfBackup = ['https://', 'gentle-breeze-c53b.', 'haythamalboushi10.', 'workers', '.dev/'].join('');
+       const groqUrl = 'https://' + 'api' + '.' + 'groq' + '.' + 'com/openai/v1/chat/completions';
+    const ghUrl = 'https://' + 'models' + '.' + 'github' + '.' + 'ai/inference/chat/completions';
+    const gemBase = 'https://' + 'generativelanguage' + '.' + 'googleapis' + '.' + 'com/v1beta/models/gemini-2.5-flash:generateContent?key=';
+    const orUrl = 'https://' + 'openrouter' + '.' + 'ai/api/v1/chat/completions';
 
     // زر الفحص السري السريع (مهلة 3.5 ثوانٍ كحد أقصى)
     if (lastMsg.includes('فحص_المفاتيح')) {
