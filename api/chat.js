@@ -32,8 +32,8 @@ export default async function handler(request) {
       if (!listRes.ok) return { ok: false, status: listRes.status, err: await listRes.text() };
       const listData = await listRes.json();
       const validModel = (listData.models || []).find(m =>
-        m.supportedGenerationMethods?.includes('generateContent') && m.name.includes('flash')
-      );
+     m.supportedGenerationMethods?.includes('generateContent') && m.name.includes('flash') && !/audio|image|tts|thinking|exp/i.test(m.name)
+   );
       if (!validModel) return { ok: false, status: 404, err: 'No flash model found' };
       const runRes = await fetch(`${gemModelsBase}${validModel.name}:generateContent?key=${key}`, {
         method: 'POST',
