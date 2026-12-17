@@ -31,11 +31,12 @@ export default async function handler(request) {
     const rawContents = (body?.contents || []).slice(-8);
     const lastMsg = rawContents[rawContents.length - 1]?.parts?.[0]?.text || '';
 
-    const GROQ_KEY = (process.env.GROQ_API_KEY || '').trim();
+       const GROQ_KEY = (process.env.GROQ_API_KEY || '').trim();
     const GH_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
-    const GEM1 = (process.env.GEMINI_KEY_1 || '').trim();
+    const GEM1 = (process.env.MY_GEMENI_KEY_FROM_ABO_KASEM || '').trim();
     const GEM2 = (process.env.GEMINI_KEY_2 || '').trim();
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
+
 
     const groqUrl = ['https://', 'api.', 'groq', '.com/openai/v1/chat/completions'].join('');
     const ghUrl = ['https://', 'models.', 'github', '.ai/inference/chat/completions'].join('');
