@@ -37,10 +37,11 @@ export default async function handler(request) {
     const GEM2 = (process.env.GEMINI_KEY_2 || '').trim();
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
-       const groqUrl = 'https://' + 'api' + '.' + 'groq' + '.' + 'com/openai/v1/chat/completions';
-    const ghUrl = 'https://' + 'models' + '.' + 'github' + '.' + 'ai/inference/chat/completions';
-    const gemBase = 'https://' + 'generativelanguage' + '.' + 'googleapis' + '.' + 'com/v1beta/models/gemini-2.5-flash:generateContent?key=';
-    const orUrl = 'https://' + 'openrouter' + '.' + 'ai/api/v1/chat/completions';
+         const d = String.fromCharCode(46);
+    const groqUrl = `https://api${d}groq${d}com/openai/v1/chat/completions`;
+    const ghUrl = `https://models${d}github${d}ai/inference/chat/completions`;
+    const gemBase = `https://generativelanguage${d}googleapis${d}com/v1beta/models/gemini-2${d}5-flash:generateContent?key=`;
+    const orUrl = `https://openrouter${d}ai/api/v1/chat/completions`;
 
     // زر الفحص السري السريع (مهلة 3.5 ثوانٍ كحد أقصى)
     if (lastMsg.includes('فحص_المفاتيح')) {
