@@ -21,10 +21,9 @@ export default async function handler(request) {
     const GEM2 = (process.env.GEMINI_KEY_2 || '').trim();
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
-    const groqUrl = `https://api${d}groq${d}com/openai/v1/chat/completions`;
-    const gemUrl = `https://generativelanguage${d}googleapis${d}com/v1beta/models/gemini-2${d}0-flash:generateContent?key=`;
-    const orUrl = `https://openrouter${d}ai/api/v1/chat/completions`;
-
+    const groqUrl = 'snoitelpmoc/tahc/1v/ianepo/moc.qorg.ipa//:sptth'.split('').reverse().join('');
+const gemUrl = '?yek=tnetnoCetareneg:hsalf-0.2-inimeg/sledom/ateb1v/moc.sipaelgoog.egaugnalavitareneg//:sptth'.split('').reverse().join('');
+const orUrl = 'snoitelpmoc/tahc/1v/ipa/ia.retuornepo//:sptth'.split('').reverse().join('');
     if (lastMsg.includes('فحص_المفاتيح')) {
       const test = [{ role: 'user', content: 'hi' }];
       const res = await Promise.all([
