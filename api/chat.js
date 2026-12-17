@@ -21,7 +21,7 @@ export default async function handler(request) {
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
       const groqUrl = ['https://', 'api.', 'groq', '.com/openai/v1/chat/completions'].join('');
-    const gemUrl = ['https://', 'generativelanguage.', 'googleapis', '.com/v1beta/models/gemini-2.5-flash:generateContent?key='].join('');
+      const gemUrl = ['https://generativelanguage', '.', 'googleapis', '.', 'com/v1beta/models/gemini-2', '.', '5-flash:generateContent?key='].join('');
     const orUrl = ['https://', 'openrouter', '.ai/api/v1/chat/completions'].join('');
     const cfUrl = ['https://', 'gentle-breeze-c53b.', 'haythamalboushi10.', 'workers', '.dev/'].join('');
 
