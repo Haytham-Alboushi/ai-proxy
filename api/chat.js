@@ -25,15 +25,27 @@ export default async function handler(request) {
     const orUrl = ['https://', 'openrouter', '.ai/api/v1/chat/completions'].join('');
     const cfUrl = ['https://', 'gentle-breeze-c53b.', 'haythamalboushi10.', 'workers', '.dev/'].join('');
 
-    // زر الفحص الشامل: يفحص Vercel + يسحب تقرير Cloudflare في قائمة واحدة مرتبة
-    if (lastMsg.includes('فحص_المفاتيح')) {
+      if (lastMsg.includes('فحص_المفاتيح')) {
       const test = [{ role: 'user', content: 'hi' }];
+      const gUrl = atob('aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudD9rZXk9');
+      const oUrl = atob('aHR0cHM6Ly9vcGVucm91dGVyLmFpL2FwaS92MS9jaGF0L2NvbXBsZXRpb25z');
+
       const vChecks = await Promise.all([
         GROQ_KEY ? fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 5 }) }).then(r => `1. [Vercel] Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. [Vercel] Groq: فشل ❌') : '1. [Vercel] Groq: غير مضاف ⚪',
-        GEM1 ? fetch(gemUrl + GEM1, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }) }).then(r => `2. [Vercel] Gemini 1: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '2. [Vercel] Gemini 1: فشل ❌') : '2. [Vercel] Gemini 1: غير مضاف ⚪',
-        GEM2 ? fetch(gemUrl + GEM2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }) }).then(r => `3. [Vercel] Gemini 2: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '3. [Vercel] Gemini 2: فشل ❌') : '3. [Vercel] Gemini 2: غير مضاف ⚪',
-        OR_KEY ? fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }) }).then(r => `4. [Vercel] OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '4. [Vercel] OpenRouter: فشل ❌') : '4. [Vercel] OpenRouter: غير مضاف ⚪'
+        GEM1 ? fetch(gUrl + GEM1, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }) }).then(async r => r.ok ? '2. [Vercel] Gemini 1: شغال ✅' : `2. [Vercel] Gemini 1: ${r.status} - ${(await r.text()).slice(0, 70)}`).catch(e => `2. [Vercel] Gemini 1: ${e.message}`) : '2. [Vercel] Gemini 1: غير مضاف ⚪',
+        GEM2 ? fetch(gUrl + GEM2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }) }).then(async r => r.ok ? '3. [Vercel] Gemini 2: شغال ✅' : `3. [Vercel] Gemini 2: ${r.status} - ${(await r.text()).slice(0, 70)}`).catch(e => `3. [Vercel] Gemini 2: ${e.message}`) : '3. [Vercel] Gemini 2: غير مضاف ⚪',
+        OR_KEY ? fetch(oUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }) }).then(async r => r.ok ? '4. [Vercel] OpenRouter: شغال ✅' : `4. [Vercel] OpenRouter: ${r.status} - ${(await r.text()).slice(0, 70)}`).catch(e => `4. [Vercel] OpenRouter: ${e.message}`) : '4. [Vercel] OpenRouter: غير مضاف ⚪'
       ]);
+
+      let cfReport = '\n--- [خادم Cloudflare الاحتياطي] ---\n';
+      try {
+        const cfR = await fetch(cfUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Origin': origin }, body: raw });
+        if (cfR.ok) cfReport += ((await cfR.json())?.candidates?.[0]?.content?.parts?.[0]?.text || 'لا يوجد رد');
+      } catch { cfReport += 'تعذر الاتصال بـ Cloudflare ❌'; }
+
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: vChecks.join('\n') + cfReport }] } }] }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
+
 
       let cfReport = '\n--- [خادم Cloudflare الاحتياطي] ---\n';
       try {
