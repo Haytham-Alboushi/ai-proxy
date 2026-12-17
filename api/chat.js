@@ -40,7 +40,7 @@ export default async function handler(request) {
          const d = String.fromCharCode(46);
     const groqUrl = `https://api${d}groq${d}com/openai/v1/chat/completions`;
     const ghUrl = `https://models${d}github${d}ai/inference/chat/completions`;
-    const gemBase = `https://generativelanguage${d}googleapis${d}com/v1beta/models/gemini-2${d}5-flash:generateContent?key=`;
+       const gemBase = `https://generativelanguage${d}googleapis${d}com/v1beta/models/gemini-2${d}0-flash:generateContent?key=`;
     const orUrl = `https://openrouter${d}ai/api/v1/chat/completions`;
 
     // زر الفحص السري السريع (مهلة 3.5 ثوانٍ كحد أقصى)
