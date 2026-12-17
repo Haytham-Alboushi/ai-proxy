@@ -20,10 +20,10 @@ export default async function handler(request) {
     const GEM2 = (process.env.GEMINI_KEY_2 || '').trim();
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
-    const groqUrl = 'snoitelpmoc/tahc/1v/ianepo/moc.qorg.ipa//:sptth'.split('').reverse().join('');
-     const gemUrl = '?yek=tnetnoCetareneg:etil-hsalf-5.2-inimeg/sledom/ateb1v/moc.sipaelgoog.egaugnalavitareneg//:sptth'.split('').reverse().join('');
-    const orUrl = 'snoitelpmoc/tahc/1v/ipa/ia.retuornepo//:sptth'.split('').reverse().join('');
-    const cfUrl = 'ved.srekrow.01ihsuoblamhtyah.b35c-ezeerb-eltneg//:sptth'.split('').reverse().join('');
+      const groqUrl = ['https://', 'api.', 'groq', '.com/openai/v1/chat/completions'].join('');
+    const gemUrl = ['https://', 'generativelanguage.', 'googleapis', '.com/v1beta/models/gemini-2.5-flash:generateContent?key='].join('');
+    const orUrl = ['https://', 'openrouter', '.ai/api/v1/chat/completions'].join('');
+    const cfUrl = ['https://', 'gentle-breeze-c53b.', 'haythamalboushi10.', 'workers', '.dev/'].join('');
 
     // زر الفحص الشامل: يفحص Vercel + يسحب تقرير Cloudflare في قائمة واحدة مرتبة
     if (lastMsg.includes('فحص_المفاتيح')) {
