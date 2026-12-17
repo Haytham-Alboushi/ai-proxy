@@ -14,7 +14,6 @@ export default async function handler(request) {
     const body = JSON.parse(raw);
     const rawContents = (body?.contents || []).slice(-8);
     const lastMsg = rawContents[rawContents.length - 1]?.parts?.[0]?.text || '';
-    const d = String.fromCharCode(46);
 
     const GROQ_KEY = (process.env.GROQ_API_KEY || '').trim();
     const GEM1 = (process.env.MY_GEMENI_KEY_FROM_ABO_KASEM || '').trim();
@@ -22,15 +21,16 @@ export default async function handler(request) {
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
     const groqUrl = 'snoitelpmoc/tahc/1v/ianepo/moc.qorg.ipa//:sptth'.split('').reverse().join('');
-const gemUrl = '?yek=tnetnoCetareneg:hsalf-0.2-inimeg/sledom/ateb1v/moc.sipaelgoog.egaugnalavitareneg//:sptth'.split('').reverse().join('');
-const orUrl = 'snoitelpmoc/tahc/1v/ipa/ia.retuornepo//:sptth'.split('').reverse().join('');
+    const gemUrl = '?yek=tnetnoCetareneg:hsalf-5.2-inimeg/sledom/ateb1v/moc.sipaelgoog.egaugnalavitareneg//:sptth'.split('').reverse().join('');
+    const orUrl = 'snoitelpmoc/tahc/1v/ipa/ia.retuornepo//:sptth'.split('').reverse().join('');
+
     if (lastMsg.includes('فحص_المفاتيح')) {
       const test = [{ role: 'user', content: 'hi' }];
       const res = await Promise.all([
-        GROQ_KEY ? fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'llama-3.1-8b-instant', messages: test, max_tokens: 5 }) }).then(r => `Groq: ${r.ok ? '✅' : r.status}`) : 'Groq: ⚪',
+        GROQ_KEY ? fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 5 }) }).then(r => `Groq: ${r.ok ? '✅' : r.status}`) : 'Groq: ⚪',
         GEM1 ? fetch(gemUrl + GEM1, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }) }).then(r => `Gem1: ${r.ok ? '✅' : r.status}`) : 'Gem1: ⚪',
         GEM2 ? fetch(gemUrl + GEM2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }) }).then(r => `Gem2: ${r.ok ? '✅' : r.status}`) : 'Gem2: ⚪',
-        OR_KEY ? fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'google/gemma-2-9b-it:free', messages: test, max_tokens: 5 }) }).then(r => `OR: ${r.ok ? '✅' : r.status}`) : 'OR: ⚪'
+        OR_KEY ? fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }) }).then(r => `OR: ${r.ok ? '✅' : r.status}`) : 'OR: ⚪'
       ]);
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: res.join(' | ') }] } }] }), { headers: { ...cors, 'Content-Type': 'application/json' } });
     }
@@ -39,17 +39,25 @@ const orUrl = 'snoitelpmoc/tahc/1v/ipa/ia.retuornepo//:sptth'.split('').reverse(
     const messages = [{ role: 'system', content: system }, ...rawContents.map(i => ({ role: i.role === 'model' ? 'assistant' : 'user', content: i?.parts?.[0]?.text || '' }))];
     let reply = '';
 
+    // 1. Groq
     if (!reply && GROQ_KEY) {
-      const r = await fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'llama-3.1-8b-instant', messages, max_tokens: 550 }) }).catch(() => null);
-      if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
+      for (const m of ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile']) {
+        if (reply) break;
+        const r = await fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: m, messages, max_tokens: 550 }) }).catch(() => null);
+        if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
+      }
     }
+
+    // 2. Gemini 1 & 2 (gemini-2.5-flash)
     for (const k of [GEM1, GEM2].filter(Boolean)) {
       if (reply) break;
       const r = await fetch(gemUrl + k, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: system ? { parts: [{ text: system }] } : undefined, contents: rawContents }) }).catch(() => null);
       if (r?.ok) reply = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
+
+    // 3. OpenRouter (راوتر النماذج المجانية التلقائي)
     if (!reply && OR_KEY) {
-      const r = await fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'google/gemma-2-9b-it:free', messages, max_tokens: 550 }) }).catch(() => null);
+      const r = await fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages, max_tokens: 550 }) }).catch(() => null);
       if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
     }
 
