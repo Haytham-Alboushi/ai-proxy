@@ -37,13 +37,13 @@ export default async function handler(request) {
     const GEM2 = (process.env.GEMINI_KEY_2 || '').trim();
     const OR_KEY = (process.env.OPENROUTER_API_KEY || '').trim();
 
-         const d = String.fromCharCode(46);
+    const d = String.fromCharCode(46);
     const groqUrl = `https://api${d}groq${d}com/openai/v1/chat/completions`;
     const ghUrl = `https://models${d}github${d}ai/inference/chat/completions`;
-       const gemBase = `https://generativelanguage${d}googleapis${d}com/v1beta/models/gemini-2${d}0-flash:generateContent?key=`;
+    const gemBase = `https://generativelanguage${d}googleapis${d}com/v1beta/models/gemini-2${d}0-flash:generateContent?key=`;
     const orUrl = `https://openrouter${d}ai/api/v1/chat/completions`;
+    const cfBackup = `https://gentle-breeze-c53b${d}haythamalboushi10${d}workers${d}dev/`;
 
-    // زر الفحص السري السريع (مهلة 3.5 ثوانٍ كحد أقصى)
     if (lastMsg.includes('فحص_المفاتيح')) {
       const testMsg = [{ role: 'user', content: 'hi' }];
       const checks = await Promise.all([
@@ -51,36 +51,36 @@ export default async function handler(request) {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: 'llama-3.1-8b-instant', messages: testMsg, max_tokens: 5 }),
-          signal: AbortSignal.timeout(3500)
-        }).then(r => `1. Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. Groq: انتهت المهلة ⏱️') : Promise.resolve('1. Groq: غير مضاف ⚪'),
+          signal: AbortSignal.timeout(4000)
+        }).then(async r => `1. Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. Groq: فشل ❌') : Promise.resolve('1. Groq: غير مضاف ⚪'),
 
         GH_TOKEN ? fetch(ghUrl, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${GH_TOKEN}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: 'openai/gpt-4o-mini', messages: testMsg, max_tokens: 5 }),
-          signal: AbortSignal.timeout(3500)
-        }).then(r => `2. GitHub: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '2. GitHub: انتهت المهلة ⏱️') : Promise.resolve('2. GitHub: غير مضاف ⚪'),
+          signal: AbortSignal.timeout(4000)
+        }).then(r => `2. GitHub: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '2. GitHub: فشل ❌') : Promise.resolve('2. GitHub: غير مضاف ⚪'),
 
         GEM1 ? fetch(gemBase + GEM1, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }),
-          signal: AbortSignal.timeout(3500)
-        }).then(r => `3. Gemini 1 (أبو كاسم): ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '3. Gemini 1: انتهت المهلة ⏱️') : Promise.resolve('3. Gemini 1: غير مضاف ⚪'),
+          signal: AbortSignal.timeout(4000)
+        }).then(r => `3. Gemini 1 (أبو كاسم): ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '3. Gemini 1: فشل ❌') : Promise.resolve('3. Gemini 1: غير مضاف ⚪'),
 
         GEM2 ? fetch(gemBase + GEM2, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }] }),
-          signal: AbortSignal.timeout(3500)
-        }).then(r => `4. Gemini 2: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '4. Gemini 2: انتهت المهلة ⏱️') : Promise.resolve('4. Gemini 2: غير مضاف ⚪'),
+          signal: AbortSignal.timeout(4000)
+        }).then(r => `4. Gemini 2: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '4. Gemini 2: فشل ❌') : Promise.resolve('4. Gemini 2: غير مضاف ⚪'),
 
         OR_KEY ? fetch(orUrl, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: 'meta-llama/llama-3.3-70b-instruct:free', messages: testMsg, max_tokens: 5 }),
-          signal: AbortSignal.timeout(3500)
-        }).then(r => `5. OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '5. OpenRouter: انتهت المهلة ⏱️') : Promise.resolve('5. OpenRouter: غير مضاف ⚪')
+          signal: AbortSignal.timeout(4000)
+        }).then(r => `5. OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '5. OpenRouter: فشل ❌') : Promise.resolve('5. OpenRouter: غير مضاف ⚪')
       ]);
 
       return json({ candidates: [{ content: { parts: [{ text: checks.join('\n') }] } }] });
@@ -93,14 +93,14 @@ export default async function handler(request) {
     const messages = [{ role: 'system', content: system }, ...history];
     let reply = '';
 
-    // 1. Groq (مهلة 3.5 ثوانٍ)
+    // 1. Groq
     if (!reply && GROQ_KEY) {
       try {
         const res = await fetch(groqUrl, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages, max_tokens: 550, temperature: 0.6 }),
-          signal: AbortSignal.timeout(3500)
+          body: JSON.stringify({ model: 'llama-3.1-8b-instant', messages, max_tokens: 550, temperature: 0.6 }),
+          signal: AbortSignal.timeout(4000)
         });
         if (res.ok) reply = (await res.json())?.choices?.[0]?.message?.content || '';
       } catch {}
@@ -113,7 +113,7 @@ export default async function handler(request) {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${GH_TOKEN}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: 'openai/gpt-4o-mini', messages, max_tokens: 550, temperature: 0.6 }),
-          signal: AbortSignal.timeout(3500)
+          signal: AbortSignal.timeout(4000)
         });
         if (res.ok) reply = (await res.json())?.choices?.[0]?.message?.content || '';
       } catch {}
@@ -131,7 +131,7 @@ export default async function handler(request) {
             contents: rawContents,
             generationConfig: { maxOutputTokens: 550, temperature: 0.6 }
           }),
-          signal: AbortSignal.timeout(3500)
+          signal: AbortSignal.timeout(4000)
         });
         if (res.ok) reply = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       } catch {}
@@ -144,7 +144,7 @@ export default async function handler(request) {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: 'meta-llama/llama-3.3-70b-instruct:free', messages, max_tokens: 550, temperature: 0.6 }),
-          signal: AbortSignal.timeout(3500)
+          signal: AbortSignal.timeout(4000)
         });
         if (res.ok) reply = (await res.json())?.choices?.[0]?.message?.content || '';
       } catch {}
