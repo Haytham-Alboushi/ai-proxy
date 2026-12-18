@@ -32,7 +32,8 @@ export default async function handler(request) {
     const GROQ_3 = (process.env.GROQ_KEY_3 || '').trim();
     const GEM_1 = (process.env.GEM_KEY_V3 || '').trim();
     const GEM_2 = (process.env.GEM_KEY_2 || '').trim();
-    const OR_KEY = (process.env.OR_KEY_V3 || process.env.OPENROUTER_API_KEY || '').trim();
+    const OR_1 = (process.env.OR_KEY_V3 || process.env.OPENROUTER_API_KEY || '').trim();
+    const OR_2 = (process.env.OR_KEY_2 || '').trim();
 
     const groqUrl = atob('aHR0cHM6Ly9hcGkuZ3JvcS5jb20vb3BlbmFpL3YxL2NoYXQvY29tcGxldGlvbnM=');
     const gemListUrl = atob('aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscz9rZXk9');
@@ -65,12 +66,12 @@ export default async function handler(request) {
       const test = [{ role: 'user', content: 'hi' }];
       const gemPayload = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }] };
 
-      const checkGroq = (label, key) =>
+      const checkOpenAI = (url, label, key, model) =>
         key
-          ? fetch(groqUrl, {
+          ? fetch(url, {
               method: 'POST',
               headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 5 }),
+              body: JSON.stringify({ model, messages: test, max_tokens: 5 }),
               signal: AbortSignal.timeout(3000)
             })
               .then(r => `${label}: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`)
@@ -78,9 +79,9 @@ export default async function handler(request) {
           : `${label}: غير مضاف ⚪`;
 
       const vChecks = await Promise.all([
-        checkGroq('1. [Vercel] Groq 1', GROQ_1),
-        checkGroq('2. [Vercel] Groq 2', GROQ_2),
-        checkGroq('3. [Vercel] Groq 3', GROQ_3),
+        checkOpenAI(groqUrl, '1. [Vercel] Groq 1', GROQ_1, 'openai/gpt-oss-120b'),
+        checkOpenAI(groqUrl, '2. [Vercel] Groq 2', GROQ_2, 'openai/gpt-oss-120b'),
+        checkOpenAI(groqUrl, '3. [Vercel] Groq 3', GROQ_3, 'openai/gpt-oss-120b'),
         GEM_1
           ? runGemini(GEM_1, gemPayload)
               .then(r => (r.ok ? '4. [Vercel] Gemini 1: شغال ✅' : `4. [Vercel] Gemini 1: خطأ ${r.status}`))
@@ -91,16 +92,8 @@ export default async function handler(request) {
               .then(r => (r.ok ? '5. [Vercel] Gemini 2: شغال ✅' : `5. [Vercel] Gemini 2: خطأ ${r.status}`))
               .catch(() => '5. [Vercel] Gemini 2: مهلة ⏱️')
           : '5. [Vercel] Gemini 2: غير مضاف ⚪',
-        OR_KEY
-          ? fetch(orUrl, {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }),
-              signal: AbortSignal.timeout(3000)
-            })
-              .then(r => `6. [Vercel] OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`)
-              .catch(() => '6. [Vercel] OpenRouter: مهلة ⏱️')
-          : '6. [Vercel] OpenRouter: غير مضاف ⚪'
+        checkOpenAI(orUrl, '6. [Vercel] OpenRouter 1', OR_1, 'openrouter/free'),
+        checkOpenAI(orUrl, '7. [Vercel] OpenRouter 2', OR_2, 'openrouter/free')
       ]);
 
       let cfReport = '\n--- [خادم Cloudflare الدائم] ---\n';
@@ -159,20 +152,24 @@ export default async function handler(request) {
       }
 
       const activeGem = [GEM_1, GEM_2].filter(Boolean).length;
+      const activeOR = [OR_1, OR_2].filter(Boolean).length;
       const gemTokensEst = activeGem * 1000000;
+      const orTokensEst = activeOR * 250000;
       const ghTokensEst = 500000;
-      const grandTotal = totalGroqTokens + gemTokensEst + ghTokensEst;
+      const grandTotal = totalGroqTokens + gemTokensEst + orTokensEst + ghTokensEst;
 
       lines.push('');
       lines.push(`• مجموع Groq الحي: ${totalGroqTokens.toLocaleString()} توكن (${totalGroqReqs.toLocaleString()} طلب)`);
       lines.push(`• تقدير Gemini (${activeGem} مفاتيح): ~${gemTokensEst.toLocaleString()} توكن يومياً`);
+      lines.push(`• تقدير OpenRouter (${activeOR} مفاتيح): ~${orTokensEst.toLocaleString()} توكن يومياً`);
       lines.push(`• احتياطي GitHub + Cloudflare: ~${ghTokensEst.toLocaleString()} توكن يومياً`);
       lines.push('-------------------------');
       lines.push(`✅ الإجمالي المتاح اليوم: ~${grandTotal.toLocaleString()} توكن`);
 
       return json({ candidates: [{ content: { parts: [{ text: lines.join('\n') }] } }] });
     }
-    const sysRule = 'تعليمات إلزامية: أنت المساعد الودود لتطبيق خدمات جيرود للمطور هيثم البوشي. إذا ألقى المستخدم التحية فقط (مثل مرحبا أو السلام عليكم) فرد التحية بلطف واسأله كيف تساعده ولا تذكر مواعيد المياه أو الصيدليات أبداً إلا إذا سأل عنها. أجب باختصار وعلى قدر السؤال فقط.';
+
+    const sysRule = 'تعليمات إلزامية: أنت المساعد الودود لتطبيق خدمات جيرود للمطور هيثم البوشي. إذا ألقى المستخدم التحية فقط (مثل مرحبا أو السلام عليكم) فرد التحية بلطف واسأله كيف تساعده ولا تذكر مواعيد المياه أو الصيدليات أبداً إلا إذا سأل عنها. أجب باختصار وعلى قدر السؤال فقط وبدون رموز تعبيرية أو نجوم.';
     const messages = [
       { role: 'system', content: sysRule },
       ...rawContents.map(i => ({
@@ -180,7 +177,6 @@ export default async function handler(request) {
         content: (i?.parts?.[0]?.text || '').replace(/\s+/g, ' ').trim()
       }))
     ];
-
     let reply = '';
 
     for (const gKey of shuffle([GROQ_1, GROQ_2, GROQ_3])) {
@@ -197,10 +193,11 @@ export default async function handler(request) {
       }
     }
 
-    if (!reply && OR_KEY) {
+    for (const oKey of shuffle([OR_1, OR_2])) {
+      if (reply) break;
       const r = await fetch(orUrl, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${oKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'openrouter/free', messages, max_tokens: 900, temperature: 0.3 }),
         signal: AbortSignal.timeout(2500)
       }).catch(() => null);
@@ -210,7 +207,7 @@ export default async function handler(request) {
     for (const k of shuffle([GEM_1, GEM_2])) {
       if (reply) break;
       const gRes = await runGemini(k, {
-        systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+        systemInstruction: { parts: [{ text: sysRule }] },
         contents: rawContents
       }).catch(() => null);
       if (gRes?.ok) reply = gRes.text;
