@@ -232,7 +232,8 @@ export default async function handler(request) {
       if (cfR.ok) return cfR;
     }
 
-    return json({ candidates: [{ content: { parts: [{ text: reply }] } }] });
+        const cleanReply = String(reply || '').replace(/\*\*/g, '').replace(/[#*`]/g, '');
+    return json({ candidates: [{ content: { parts: [{ text: cleanReply }] } }] });
   } catch (e) {
     return json({ error: String(e) }, 500);
   }
