@@ -26,7 +26,7 @@ export default async function handler(request) {
     const cfUrl = atob('aHR0cHM6Ly9nZW50bGUtYnJlZXplLWM1M2IuaGF5dGhhbWFsYm91c2hpMTAud29ya2Vycy5kZXYv');
 
     const runGemini = async (key, payload) => {
-      const listRes = await fetch(gemListUrl + key);
+      const listRes = await fetch(gemListUrl + key, { signal: AbortSignal.timeout(2500) });
       if (!listRes.ok) return { ok: false, status: listRes.status };
       const listData = await listRes.json();
       const validModel = (listData.models || []).find(m =>
@@ -36,7 +36,8 @@ export default async function handler(request) {
       const runRes = await fetch(`${gemModelsBase}${validModel.name}:generateContent?key=${key}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(3000)
       });
       if (!runRes.ok) return { ok: false, status: runRes.status };
       const data = await runRes.json();
@@ -48,14 +49,14 @@ export default async function handler(request) {
       const gemPayload = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }] };
 
       const vChecks = await Promise.all([
-        GROQ_KEY ? fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 5 }) }).then(r => `1. [Vercel] Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. [Vercel] Groq: فشل ❌') : '1. [Vercel] Groq: غير مضاف ⚪',
-        GEM_KEY ? runGemini(GEM_KEY, gemPayload).then(r => r.ok ? '2. [Vercel] Gemini: شغال ✅' : `2. [Vercel] Gemini: خطأ ${r.status}`) : '2. [Vercel] Gemini: غير مضاف ⚪',
-        OR_KEY ? fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }) }).then(r => `3. [Vercel] OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '3. [Vercel] OpenRouter: فشل ❌') : '3. [Vercel] OpenRouter: غير مضاف ⚪'
+        GROQ_KEY ? fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 5 }), signal: AbortSignal.timeout(3000) }).then(r => `1. [Vercel] Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. [Vercel] Groq: انتهت المهلة ⏱️') : '1. [Vercel] Groq: غير مضاف ⚪',
+        GEM_KEY ? runGemini(GEM_KEY, gemPayload).then(r => r.ok ? '2. [Vercel] Gemini: شغال ✅' : `2. [Vercel] Gemini: خطأ ${r.status}`).catch(() => '2. [Vercel] Gemini: انتهت المهلة ⏱️') : '2. [Vercel] Gemini: غير مضاف ⚪',
+        OR_KEY ? fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }), signal: AbortSignal.timeout(3000) }).then(r => `3. [Vercel] OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '3. [Vercel] OpenRouter: انتهت المهلة ⏱️') : '3. [Vercel] OpenRouter: غير مضاف ⚪'
       ]);
 
       let cfReport = '\n--- [خادم Cloudflare الدائم] ---\n';
       try {
-        const cfR = await fetch(cfUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Origin': origin }, body: raw });
+        const cfR = await fetch(cfUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Origin': origin }, body: raw, signal: AbortSignal.timeout(4000) });
         if (cfR.ok) cfReport += ((await cfR.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '');
       } catch { cfReport += 'تعذر الاتصال بـ Cloudflare ❌'; }
 
@@ -66,30 +67,27 @@ export default async function handler(request) {
     const messages = [{ role: 'system', content: system }, ...rawContents.map(i => ({ role: i.role === 'model' ? 'assistant' : 'user', content: (i?.parts?.[0]?.text || '').replace(/\s+/g, ' ').trim() }))];
     let reply = '';
 
-    // 1. Groq (3 نماذج نشطة بالتتابع)
+    // 1. Groq (مهلة سريعة 2.5 ثانية)
     if (!reply && GROQ_KEY) {
-      for (const m of ['meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile', 'openai/gpt-oss-120b']) {
-        if (reply) break;
-        const r = await fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: m, messages, max_tokens: 450 }), signal: AbortSignal.timeout(4000) }).catch(() => null);
-        if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
-      }
-    }
-
-    // 2. OpenRouter
-    if (!reply && OR_KEY) {
-      const r = await fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages, max_tokens: 450 }), signal: AbortSignal.timeout(4000) }).catch(() => null);
+      const r = await fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages, max_tokens: 450 }), signal: AbortSignal.timeout(2500) }).catch(() => null);
       if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
     }
 
-    // 3. Gemini (الجديد الشغال فقط)
+    // 2. OpenRouter (مهلة سريعة 2.5 ثانية)
+    if (!reply && OR_KEY) {
+      const r = await fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages, max_tokens: 450 }), signal: AbortSignal.timeout(2500) }).catch(() => null);
+      if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
+    }
+
+    // 3. Gemini الجديد (مهلة سريعة 3 ثوانٍ)
     if (!reply && GEM_KEY) {
       const gRes = await runGemini(GEM_KEY, { systemInstruction: system ? { parts: [{ text: system }] } : undefined, contents: rawContents }).catch(() => null);
       if (gRes?.ok) reply = gRes.text;
     }
 
-    // 4. Cloudflare (GitHub 5 نماذج + Cloudflare AI)
+    // 4. Cloudflare الدائم (GitHub 5 نماذج + Cloudflare AI)
     if (!reply) {
-      const cfR = await fetch(cfUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Origin': origin }, body: raw, signal: AbortSignal.timeout(6000) });
+      const cfR = await fetch(cfUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Origin': origin }, body: raw, signal: AbortSignal.timeout(5000) });
       if (cfR.ok) return cfR;
     }
 
