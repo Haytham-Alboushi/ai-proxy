@@ -16,8 +16,7 @@ export default async function handler(request) {
     const lastMsg = rawContents[rawContents.length - 1]?.parts?.[0]?.text || '';
 
     const GROQ_KEY = (process.env.GROQ_API_KEY || '').trim();
-    const GEM1 = (process.env.MY_GEMENI_KEY_FROM_ABO_KASEM || '').trim();
-    const GEM2 = (process.env.GEM_KEY_V3 || process.env.GEMINI_KEY_2 || '').trim();
+    const GEM_KEY = (process.env.GEM_KEY_V3 || process.env.GEMINI_KEY_2 || '').trim();
     const OR_KEY = (process.env.OR_KEY_V3 || process.env.OPENROUTER_API_KEY || '').trim();
 
     const groqUrl = atob('aHR0cHM6Ly9hcGkuZ3JvcS5jb20vb3BlbmFpL3YxL2NoYXQvY29tcGxldGlvbnM=');
@@ -49,10 +48,9 @@ export default async function handler(request) {
       const gemPayload = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }] };
 
       const vChecks = await Promise.all([
-        GROQ_KEY ? fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'llama-3.1-8b-instant', messages: test, max_tokens: 5 }) }).then(r => `1. [Vercel] Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. [Vercel] Groq: فشل ❌') : '1. [Vercel] Groq: غير مضاف ⚪',
-        GEM1 ? runGemini(GEM1, gemPayload).then(r => r.ok ? '2. [Vercel] Gemini 1: شغال ✅' : `2. [Vercel] Gemini 1: خطأ ${r.status}`) : '2. [Vercel] Gemini 1: غير مضاف ⚪',
-        GEM2 ? runGemini(GEM2, gemPayload).then(r => r.ok ? '3. [Vercel] Gemini 2 (V3): شغال ✅' : `3. [Vercel] Gemini 2: خطأ ${r.status}`) : '3. [Vercel] Gemini 2: غير مضاف ⚪',
-        OR_KEY ? fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }) }).then(r => `4. [Vercel] OpenRouter (V3): ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '4. [Vercel] OpenRouter: فشل ❌') : '4. [Vercel] OpenRouter: غير مضاف ⚪'
+        GROQ_KEY ? fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 5 }) }).then(r => `1. [Vercel] Groq: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '1. [Vercel] Groq: فشل ❌') : '1. [Vercel] Groq: غير مضاف ⚪',
+        GEM_KEY ? runGemini(GEM_KEY, gemPayload).then(r => r.ok ? '2. [Vercel] Gemini: شغال ✅' : `2. [Vercel] Gemini: خطأ ${r.status}`) : '2. [Vercel] Gemini: غير مضاف ⚪',
+        OR_KEY ? fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }) }).then(r => `3. [Vercel] OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`).catch(() => '3. [Vercel] OpenRouter: فشل ❌') : '3. [Vercel] OpenRouter: غير مضاف ⚪'
       ]);
 
       let cfReport = '\n--- [خادم Cloudflare الدائم] ---\n';
@@ -68,25 +66,24 @@ export default async function handler(request) {
     const messages = [{ role: 'system', content: system }, ...rawContents.map(i => ({ role: i.role === 'model' ? 'assistant' : 'user', content: (i?.parts?.[0]?.text || '').replace(/\s+/g, ' ').trim() }))];
     let reply = '';
 
-    // 1. Groq (النماذج عالية السعة أولاً لتعمل باستمرار دون توقف 429)
+    // 1. Groq (3 نماذج نشطة بالتتابع)
     if (!reply && GROQ_KEY) {
-      for (const m of ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile', 'openai/gpt-oss-120b']) {
+      for (const m of ['meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile', 'openai/gpt-oss-120b']) {
         if (reply) break;
         const r = await fetch(groqUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: m, messages, max_tokens: 450 }), signal: AbortSignal.timeout(4000) }).catch(() => null);
         if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
       }
     }
 
-    // 2. OpenRouter (V3)
+    // 2. OpenRouter
     if (!reply && OR_KEY) {
       const r = await fetch(orUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openrouter/free', messages, max_tokens: 450 }), signal: AbortSignal.timeout(4000) }).catch(() => null);
       if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
     }
 
-    // 3. Gemini 1 & 2 (V3)
-    for (const k of [GEM1, GEM2].filter(Boolean)) {
-      if (reply) break;
-      const gRes = await runGemini(k, { systemInstruction: system ? { parts: [{ text: system }] } : undefined, contents: rawContents }).catch(() => null);
+    // 3. Gemini (الجديد الشغال فقط)
+    if (!reply && GEM_KEY) {
+      const gRes = await runGemini(GEM_KEY, { systemInstruction: system ? { parts: [{ text: system }] } : undefined, contents: rawContents }).catch(() => null);
       if (gRes?.ok) reply = gRes.text;
     }
 
