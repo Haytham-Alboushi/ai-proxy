@@ -172,15 +172,15 @@ export default async function handler(request) {
 
       return json({ candidates: [{ content: { parts: [{ text: lines.join('\n') }] } }] });
     }
-
-    const system = (body?.systemInstruction?.parts?.[0]?.text || '').replace(/\s+/g, ' ').trim();
+    const sysRule = 'تعليمات إلزامية: أنت المساعد الودود لتطبيق خدمات جيرود للمطور هيثم البوشي. إذا ألقى المستخدم التحية فقط (مثل مرحبا أو السلام عليكم) فرد التحية بلطف واسأله كيف تساعده ولا تذكر مواعيد المياه أو الصيدليات أبداً إلا إذا سأل عنها. أجب باختصار وعلى قدر السؤال فقط.';
     const messages = [
-      { role: 'system', content: system },
+      { role: 'system', content: sysRule },
       ...rawContents.map(i => ({
         role: i.role === 'model' ? 'assistant' : 'user',
         content: (i?.parts?.[0]?.text || '').replace(/\s+/g, ' ').trim()
       }))
     ];
+
     let reply = '';
 
     for (const gKey of shuffle([GROQ_1, GROQ_2, GROQ_3])) {
