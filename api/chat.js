@@ -41,7 +41,7 @@ export default async function handler(request) {
     const cfUrl = atob('aHR0cHM6Ly9nZW50bGUtYnJlZXplLWM1M2IuaGF5dGhhbWFsYm91c2hpMTAud29ya2Vycy5kZXYv');
 
     const runGemini = async (key, payload) => {
-      const listRes = await fetch(gemListUrl + key, { signal: AbortSignal.timeout(2000) });
+      const listRes = await fetch(gemListUrl + key, { signal: AbortSignal.timeout(2500) });
       if (!listRes.ok) return { ok: false, status: listRes.status };
       const listData = await listRes.json();
       const validModel = (listData.models || []).find(m =>
@@ -54,7 +54,7 @@ export default async function handler(request) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(2500)
+        signal: AbortSignal.timeout(4000)
       });
       if (!runRes.ok) return { ok: false, status: runRes.status };
       const data = await runRes.json();
@@ -70,8 +70,8 @@ export default async function handler(request) {
           ? fetch(groqUrl, {
               method: 'POST',
               headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: test, max_tokens: 5 }),
-              signal: AbortSignal.timeout(2500)
+              body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 5 }),
+              signal: AbortSignal.timeout(3000)
             })
               .then(r => `${label}: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`)
               .catch(() => `${label}: مهلة ⏱️`)
@@ -96,7 +96,7 @@ export default async function handler(request) {
               method: 'POST',
               headers: { Authorization: `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' },
               body: JSON.stringify({ model: 'openrouter/free', messages: test, max_tokens: 5 }),
-              signal: AbortSignal.timeout(2500)
+              signal: AbortSignal.timeout(3000)
             })
               .then(r => `6. [Vercel] OpenRouter: ${r.ok ? 'شغال ✅' : 'خطأ ' + r.status}`)
               .catch(() => '6. [Vercel] OpenRouter: مهلة ⏱️')
@@ -132,14 +132,14 @@ export default async function handler(request) {
             const r = await fetch(groqUrl, {
               method: 'POST',
               headers: { Authorization: `Bearer ${item.key}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: test, max_tokens: 1 }),
-              signal: AbortSignal.timeout(2500)
+              body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: test, max_tokens: 1 }),
+              signal: AbortSignal.timeout(3000)
             });
             const tokens = Number(r.headers.get('x-ratelimit-remaining-tokens') || 0);
             const reqs = Number(r.headers.get('x-ratelimit-remaining-requests') || 0);
-            return { name: item.name, ok: true, tokens, reqs };
+            return { name: item.name, ok: r.ok, status: r.status, tokens, reqs };
           } catch {
-            return { name: item.name, ok: false, tokens: 0, reqs: 0 };
+            return { name: item.name, ok: false, status: 'Timeout', tokens: 0, reqs: 0 };
           }
         })
       );
@@ -154,7 +154,7 @@ export default async function handler(request) {
           totalGroqReqs += res.reqs;
           lines.push(`• ${res.name}: ${res.tokens.toLocaleString()} توكن | ${res.reqs.toLocaleString()} طلب متبقي`);
         } else {
-          lines.push(`• ${res.name}: تعذر قراءة العداد`);
+          lines.push(`• ${res.name}: غير متاح مؤقتاً (${res.status})`);
         }
       }
 
@@ -185,13 +185,13 @@ export default async function handler(request) {
 
     for (const gKey of shuffle([GROQ_1, GROQ_2, GROQ_3])) {
       if (reply) break;
-      for (const m of ['llama-3.3-70b-versatile', 'meta-llama/llama-4-scout-17b-16e-instruct', 'openai/gpt-oss-120b']) {
+      for (const m of ['openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'openai/gpt-oss-120b']) {
         if (reply) break;
         const r = await fetch(groqUrl, {
           method: 'POST',
           headers: { Authorization: `Bearer ${gKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: m, messages, max_tokens: 450 }),
-          signal: AbortSignal.timeout(1600)
+          signal: AbortSignal.timeout(1800)
         }).catch(() => null);
         if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
       }
@@ -202,7 +202,7 @@ export default async function handler(request) {
         method: 'POST',
         headers: { Authorization: `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'openrouter/free', messages, max_tokens: 450 }),
-        signal: AbortSignal.timeout(2000)
+        signal: AbortSignal.timeout(2200)
       }).catch(() => null);
       if (r?.ok) reply = (await r.json())?.choices?.[0]?.message?.content || '';
     }
