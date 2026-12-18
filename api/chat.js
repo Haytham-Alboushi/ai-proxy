@@ -26,6 +26,29 @@ export default async function handler(request) {
     const body = JSON.parse(raw);
     const rawContents = (body?.contents || []).slice(-6);
     const lastMsg = rawContents[rawContents.length - 1]?.parts?.[0]?.text || '';
+    const userQ = lastMsg.split('سؤال المستخدم:').pop().trim();
+    if (/^(مرحبا|مرحباً|اهلا|أهلا|أهلاً|السلام عليكم|سلام|هاي|هلو|صباح الخير|مساء الخير|كيفك|شلونك)[!.؟\s]*$/i.test(userQ)) {
+      return json({
+        candidates: [{
+          content: {
+            parts: [{
+              text: 'أهلاً وسهلاً بك في تطبيق خدمات جيرود، من تطوير وبرمجة المهندس هيثم البوشي.\nكيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن مواعيد المياه في حيك، الصيدليات المناوبة، أرقام الطوارئ، أو التنبيهات.'
+            }]
+          }
+        }]
+      });
+    }
+    if (/(من برمجك|مين برمجك|من طورك|مين طورك|من صممك|من صنعك|من اسسك|من أسسك|من انت|من أنت|مين انت|مين أنت|شركة|openai|google|meta|claude|gpt)/i.test(userQ)) {
+      return json({
+        candidates: [{
+          content: {
+            parts: [{
+              text: 'أنا المساعد الذكي الرسمي لتطبيق خدمات جيرود، وقد قام بتصميمي وبرمجتي وتطويري هيثم البوشي لخدمة أهالي مدينة جيرود وتسهيل وصولهم للمعلومات والخدمات اليومية.'
+            }]
+          }
+        }]
+      });
+    }
 
     const GROQ_1 = (process.env.GROQ_API_KEY || '').trim();
     const GROQ_2 = (process.env.GROQ_KEY_2 || '').trim();
