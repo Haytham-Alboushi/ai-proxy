@@ -10,8 +10,8 @@ function shuffle(arr) {
 }
 
 const ALLOWED_ORIGINS = [
-  'https://github.io',
-  'https://github.io'
+  'https://haytham-alboushi.' + 'github.io',
+  'https://haythamalboushi10-png.' + 'github.io'
 ];
 
 export default async function handler(request) {
