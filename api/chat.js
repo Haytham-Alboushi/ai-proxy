@@ -263,3 +263,4 @@ const origin = ALLOWED_ORIGINS.includes(reqOrigin) ? reqOrigin : ALLOWED_ORIGINS
     return json({ error: String(e) }, 500);
   }
 }
+
