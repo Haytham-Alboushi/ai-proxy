@@ -9,14 +9,24 @@ function shuffle(arr) {
   return a;
 }
 
+const ALLOWED_ORIGINS = [
+  'https://haytham-alboushi.github.io',
+  'https://github.io'
+];
+
 export default async function handler(request) {
-  const origin = request.headers.get('Origin') || '*';
+  const reqOrigin = request.headers.get('Origin') || '';
+  const allowedOrigin = ALLOWED_ORIGINS.includes(reqOrigin)
+    ? reqOrigin
+    : 'https://github.io';
   const cors = {
-    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
+    'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Key',
+    'Vary': 'Origin'
   };
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
 
   const json = (data, status = 200) =>
     new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
