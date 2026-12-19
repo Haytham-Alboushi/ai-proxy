@@ -93,8 +93,19 @@ export default async function handler(request) {
       const data = await runRes.json();
       return { ok: true, text: data?.candidates?.[0]?.content?.parts?.[0]?.text || '' };
     };
+    const ADMIN_SECRET = (process.env.ADMIN_SECRET || '').trim();
+    const headerAdminKey = (request.headers.get('X-Admin-Key') || '').trim();
+    const isAdminAuthorized = Boolean(
+      ADMIN_SECRET && (headerAdminKey === ADMIN_SECRET || userQ.includes(ADMIN_SECRET))
+    );
 
-    if (lastMsg.includes('فحص_المفاتيح')) {
+    if (userQ.includes('فحص_المفاتيح')) {
+      if (!isAdminAuthorized) {
+        return json({
+          candidates: [{ content: { parts: [{ text: '⛔ غير مصرح لك بتنفيذ أوامر الفحص الإدارية.' }] } }]
+        }, 403);
+      }
+
       const test = [{ role: 'user', content: 'hi' }];
       const gemPayload = { contents: [{ role: 'user', parts: [{ text: 'hi' }] }] };
 
@@ -132,18 +143,29 @@ export default async function handler(request) {
       try {
         const cfR = await fetch(cfUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Origin: origin },
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: allowedOrigin,
+            'X-Admin-Key': ADMIN_SECRET
+          },
           body: raw,
           signal: AbortSignal.timeout(4000)
         });
         if (cfR.ok) cfReport += (await cfR.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        else cfReport += `فشل التحقق في Cloudflare (${cfR.status}) ❌`;
       } catch {
         cfReport += 'تعذر الاتصال بـ Cloudflare ❌';
       }
 
       return json({ candidates: [{ content: { parts: [{ text: vChecks.join('\n') + cfReport }] } }] });
     }
-    if (lastMsg.includes('رصيد_اليوم')) {
+    if (userQ.includes('رصيد_اليوم')) {
+      if (!isAdminAuthorized) {
+        return json({
+          candidates: [{ content: { parts: [{ text: '⛔ غير مصرح لك بتنفيذ أوامر الفحص الإدارية.' }] } }]
+        }, 403);
+      }
+
       const test = [{ role: 'user', content: 'hi' }];
       const groqItems = [
         { name: 'Groq 1', key: GROQ_1 },
@@ -200,6 +222,7 @@ export default async function handler(request) {
 
       return json({ candidates: [{ content: { parts: [{ text: lines.join('\n') }] } }] });
     }
+
 
     const sysRule = [
       'أنت المساعد الذكي الرسمي لتطبيق "خدمات جيرود"، الذي صممه وبرمجه المطور هيثم البوشي لخدمة أهالي مدينة جيرود.',
