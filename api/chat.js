@@ -10,7 +10,7 @@ function shuffle(arr) {
 }
 
 const ALLOWED_ORIGINS = [
-  'https://haytham-alboushi.github.io',
+  'https://github.io',
   'https://github.io'
 ];
 
@@ -26,7 +26,6 @@ export default async function handler(request) {
     'Vary': 'Origin'
   };
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-
 
   const json = (data, status = 200) =>
     new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -96,7 +95,7 @@ export default async function handler(request) {
     const ADMIN_SECRET = (process.env.ADMIN_SECRET || '').trim();
     const headerAdminKey = (request.headers.get('X-Admin-Key') || '').trim();
     const isAdminAuthorized = Boolean(
-      ADMIN_SECRET && (headerAdminKey === ADMIN_SECRET || userQ.includes(ADMIN_SECRET))
+      ADMIN_SECRET && headerAdminKey === ADMIN_SECRET
     );
 
     if (userQ.includes('فحص_المفاتيح')) {
@@ -222,8 +221,6 @@ export default async function handler(request) {
 
       return json({ candidates: [{ content: { parts: [{ text: lines.join('\n') }] } }] });
     }
-
-
     const sysRule = [
       'أنت المساعد الذكي الرسمي لتطبيق "خدمات جيرود"، الذي صممه وبرمجه المطور هيثم البوشي لخدمة أهالي مدينة جيرود.',
       'مبادئك الأساسية في الحوار:',
@@ -233,7 +230,6 @@ export default async function handler(request) {
       '4. الأسئلة العامة: في المواضيع العامة خارج بيانات التطبيق، أجب بذكاء ولباقة وقدم فائدة حقيقية للمستخدم بأسلوب إيجابي.',
       '5. التنسيق: نظّم إجابتك في فقرات قصيرة أو نقاط واضحة عند تعدد المعلومات، وتجنب استخدام الرموز التعبيرية أو علامات النجوم (**) في النص.',
       '6. ملاحظة: البيانات المرفقة في بداية رسالة المستخدم يضيفها النظام تلقائياً؛ فلا تشكر المستخدم على تزويدك بها، بل أجب على سؤاله فقط.',
-
     ].join(' ');
 
     const messages = [
@@ -279,7 +275,7 @@ export default async function handler(request) {
       if (gRes?.ok) reply = gRes.text;
     }
 
-      if (!reply) {
+    if (!reply) {
       const cfR = await fetch(cfUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Origin: allowedOrigin },
@@ -288,7 +284,6 @@ export default async function handler(request) {
       });
       if (cfR.ok) return cfR;
     }
-
 
     const cleanReply = String(reply || '').replace(/\*\*/g, '').replace(/[#*`]/g, '');
     return json({ candidates: [{ content: { parts: [{ text: cleanReply }] } }] });
