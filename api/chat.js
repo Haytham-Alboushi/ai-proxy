@@ -10,7 +10,7 @@ function shuffle(arr) {
 }
 
 export default async function handler(request) {
- const ALLOWED_ORIGINS = ['https://github.io', 'http://localhost:3000'];
+const ALLOWED_ORIGINS = ['https://haytham-alboushi.github.io', 'http://localhost:3000'];
 const reqOrigin = request.headers.get('Origin') || '';
 const origin = ALLOWED_ORIGINS.includes(reqOrigin) ? reqOrigin : ALLOWED_ORIGINS[0];
   const cors = {
