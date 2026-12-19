@@ -279,15 +279,16 @@ export default async function handler(request) {
       if (gRes?.ok) reply = gRes.text;
     }
 
-    if (!reply) {
+      if (!reply) {
       const cfR = await fetch(cfUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: origin },
+        headers: { 'Content-Type': 'application/json', Origin: allowedOrigin },
         body: raw,
         signal: AbortSignal.timeout(4000)
       });
       if (cfR.ok) return cfR;
     }
+
 
     const cleanReply = String(reply || '').replace(/\*\*/g, '').replace(/[#*`]/g, '');
     return json({ candidates: [{ content: { parts: [{ text: cleanReply }] } }] });
